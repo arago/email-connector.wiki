@@ -1,0 +1,640 @@
+= Email Connector
+:doctype: book
+:source-highlighter: coderay
+:listing-caption: Listing
+:toc:
+:toclevels: 4
+:toc-title: Content
+:author: Philipp Pelchmann
+// Uncomment next line to set page size (default is Letter)
+:pdf-page-size: A4
+
+
+toc::[]
+
+== Preconditions
+
+=== Connectit
+
+The Connectit framework must be installed with the REST API.
+
+....
+https://docs.hiro.arago.co/hiro/5.4.3/install-config/connect/node-connectit.html
+....
+
+
+=== Email
+
+==== Email Account
+
+For the Email Account to work an email account for an Exchange Service is required.
+You will need the username and the password for the configurations.
+
+==== Email Folders
+
+The Email Connector will read the emails from a subfolder (Tickets) in the Inbox.
+Once successfully handled the emails will be moved to an other subfolder (HandledTickets) in the Inbox.
+Emails containing invalid messages will be moved to an folder (InvalidTickets) collecting incorrect messages.
+
+
+
+==== Starting Exchange Service
+
+Log in to Exchange.asmx with the created user account.
+....
+https://outlook.office365.com/EWS/Exchange.asmx
+
+....
+
+
+=== SSL Configuration
+- Get SSL Certificate from 'ConnectorHostname:<Port>/connectit/api' and store it on the Connector Node as /tmp/connectCertificate.crt
+- Upload SSL certificate to connector node.
+- Check where the cacerts file for java is located on the connector
+- Import the certificate to the keystore (Default password = "changeit")
+....
+keytool -import -file /tmp/connectCertificate.crt -keystore $JAVA_HOME/lib/security/cacerts -alias connectCertificate
+....
+
+== Installation
+
+You can install the Email Connector from a RPM or from git.
+
+=== Installation from RPM
+
+==== Instal RPM from Repo
+
+This part will be updated soon.
+
+==== Instal RPM from direct download RPM
+
+Download the rpm from Releases and save the rpm on your connector Node.
+
+Install the Email-Connector run
+....
+yum install /path/to/rpm/ews*.rpm
+....
+
+=== Installation from Git
+
+- Checkout the SourceCode or download the jar file
+- run 'maven package' to create the jar file
+- Store the files in the following directories:
+
+Store the following files on the connector node:
+[options="header"]
+|=======
+|File | path
+| EmailConnector-jar-with-dependencies.jar| /opt/autopilot/connectit/emailconnector/bin/
+| exlistener.properties| /opt/autopilot/connectit/emailconnector/conf/
+| log4j.properties| /opt/autopilot/connectit/emailconnector/conf/
+| mappingFile | /opt/autopilot/connectit/emailconnector/conf/
+| connect-email-connector.sh | /etc/init.d
+|=======
+
+== Configurations
+
+The configuration files can be found in
+....
+/opt/autopilot/connectit/emailconnector/conf/
+....
+
+[options="header"]
+|=======
+|File | Configurations
+| exlistener.properties| All configurations except logging
+| log4j.properties| Logging properties
+|=======
+
+=== General configuration
+
+
+
+In the general configuration the services can be configured.
+....
+#==================
+# General
+#==================
+BackSycnerEmailState: active
+EmailListenerState: active
+....
+
+
+
+
+[options="header"]
+|=======
+|Service | Description
+|EmailListenerState | (in)active to activate or inactive the creation of issues from emails.
+|BackSycnerEmailState | (in)active to activate or inactive the creation of return emails for updates from HIRO.
+|=======
+
+=== Exchange configurations
+
+....
+#==================
+#Exchange
+#==================
+email: email@addresse.co
+password: emailpassword
+uri: https://outlook.office365.com/EWS/Exchange.asmx
+exchangeVersion: Exchange2010_SP2
+#domain:some.domain
+#==================
+#Proxy
+#==================
+#proxyHost: 0000.0000.0000.00
+#proxyPort: 0000
+#==================
+....
+
+[options="header"]
+|=======
+|Configuration | Description
+|email | The email address for login in to the Exchange Server.
+|password | The password for login in to the Exchange Server.
+|uri | Uri to the Exchange Server.
+|exchangeVersion | Version of the Exchange Server.
+|domain | Domain of the Exchange Server.
+|proxyHost | Ip of the proxy, if the Exchange Server is only reachable via a proxy.
+|proxyPort | Port of the proxy, if the Exchange Server is only reachable via a proxy.
+
+|=======
+
+=== Email Listener configuration
+
+The email listener can be configured with the following parameters.
+....
+#==================
+#Listener
+#==================
+incomingFolder: Tickets
+Tickets: INCIDENT
+validTicketFolder: HandledTickets
+invalidTicketsFolder: TicketsInvalid
+#refreschInterval in ms
+refreshInterval:30000
+listenMode: PULL
+connectTimeout: 25
+writeTimeout: 25
+#basicAuthUser: u1
+#basicAuthPassword: p1
+#==================
+#RestMessage Sender
+#==================
+connectURL: https://<connectorNodeHostName>
+connectPort: 8182
+connectProtocol: HTTPS
+connectAPIPath: /connectit/api
+....
+
+[options="header"]
+|=======
+|SubfolderName |Description
+|incomingFolder | Name of the folder for incoming folders (e.g. Tickets).
+|Name of the Folder | SDF Expected in folder.
+|validTicketFolder | Valid tickets which have been handled (e.g. HandledTickets).
+|invalidTicketsFolder | Invalid tickets (e.g. TicketsInvalid).
+|refreshInterval | Interval in which emails get checked (in ms).
+|listenMode | Mode how the emails get read from Exchange. (PULL)
+|connectTimeout |Time out for the connection to Exchange.
+|writeTimeout | Write out for the connection to Exchange.
+|basicAuthUser | Sending messages to the Connectit Rest API with basic auth username.
+|basicAuthPassword |Sending messages to the Connectit Rest API with basic auth password.
+|connectURL | Endpoint of the Connector REST API were to send messages.
+|connectPort | Endpoint Port of the Connector REST API were to send messages.
+|connectProtocol | Endpoint Protocol of the Connector REST API were to send messages.
+|connectAPIPath | Endpoint Protocol of the Connector REST API were to send messages.
+|=======
+
+[options="header"]
+|=======
+|SubfolderName |Description
+|Tickets | Emails to be processed from the email connector.
+|HandledTickets | Email which have been successfully handled.
+|TicketsInvalid | Email which could not be handled due to an incorrect messages.
+|=======
+
+
+
+=== Email Backsyncer configuration
+
+The configuration of the Email Backsyncer must match the configurations of the REST API.
+
+The configurations in the "RESTApi(Incident).properties" file.
+....
+# vi /opt/autopilot/connectit/conf/RESTApiIncident.properties
+
+#####Reader
+#username:u1
+#password:p1
+URLsuffix:
+URL:http://localhost:5000
+syncerMode:true
+....
+
+
+"URL" in "RESTApiIncident.properties" must match the "hostname" were the Email-Connector is running and the "connectRestPort" in "exlistenerJSON.properties". If the Email-Connector is running on the Connector Node "localhost" can be used.
+
+....
+#Return Message
+#==================
+notificationTitle: Return
+notificationEmailAddress: return@arago.de
+#==================
+#Return RestServer
+#==================
+connectRestPort: 5000
+connectRestProtocol: HTTP
+#basicRestAuthUser: u1 not yet implemented
+#basicRestAuthPassword: p1 not yet implemented
+....
+
+[options="header"]
+|=======
+|SubfolderName |Description
+|notificationTitle | Title of the return messages.
+|notificationEmailAddress | Email address were to send return messages.
+|connectRestPort | Port of were to listen for sdf messages from the REST API.
+|connectRestProtocol | Protocol for the listener.
+|basicRestAuthUser | basic auth username (to be implemented)
+|basicRestAuthPassword | basic auth password (to be implemented)
+|=======
+
+
+
+=== Configuration of Mapping
+
+The basic mapping options can be configured in the mapping section.
+....
+#==================
+# Mapping
+#==================
+incomingMessageFormat: JSON
+incomingMessageValueSepeartor: :
+incomingMessageLineSeperator: \\r?\\n
+outgoingMessageLineSeperator: \n
+mappingPropName: mappingJson
+hiroDateTimeZone: UTC
+toolDateTimeZone: GMT+1
+toolDateFormat: yyyy-MM-dd'T'HH:mm:ssXXX
+#==================
+....
+
+[options="header"]
+|=======
+|Setting |Description
+|incomingMessageFormat | Incoming Message Format (JSON, PLAINTEXT)
+|incomingMessageValueSepeartor | Seperator for key and value for PLAINTEXT
+|incomingMessageLineSeperator | Incoming seperator for lines for PLAINTEXT
+|outgoingMessageLineSeperator | Outgoing seperator for lines for PLAINTEXT
+|mappingPropName | (Full)Path to the Mapping file
+|hiroDateTimeZone: | Time Zone which is expected for HIRO
+|toolDateTimeZone: | Time Zone for which dates are expected in the external tool
+|toolDateFormat: | Format of date in the external tool. HIRO hast the date format: yyyy-MM-dd'T'HH:mm:ssXXX
+|=======
+
+
+=== Configuration of Logging
+
+The logging can be configured according to the log4j.properties file.
+....
+#==================
+# Logging
+#==================
+log4jpropFile: log4j.properties
+....
+
+[options="header"]
+|=======
+|Setting |Description
+|log4jpropFile | (Full)Path to the log4j properties file
+|=======
+
+....
+# Root logger option
+log4j.rootLogger=DEBUG, file
+log4j.org.apache=WARN, file
+log4j.microsoft.exchange=WARN, file
+
+log4j.appender.file=org.apache.log4j.RollingFileAppender
+
+# Direct log messages to stdout
+log4j.appender.file.File=/var/log/autopilot/connectit/emailconnector.log
+log4j.appender.file.MaxFileSize=50MB
+log4j.appender.file.MaxBackupIndex=10
+log4j.appender.file.layout=org.apache.log4j.PatternLayout
+log4j.appender.file.layout.ConversionPattern=%d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n
+....
+
+=== Configuration of Defaults
+....
+#==================
+# Defaults
+#==================
+SDFTypes: INCIDENT, CHANGE, COMMENT, EVENT, ATTACHMENT, SUBTASK
+SubSDFTypes: COMMENT, ATTACHMENT, SUBTASK
+SDFAttributeType: STRING, DATE, TIME, SDF, COMMENT, ATTACHMENT, SUBTASK
+....
+
+[options="header"]
+|=======
+|Setting |Description
+|SDFTypes | List of supported SDF Types
+|SubSDFTypes | List of supported Sub SDFs
+|SDFAttributeType | List of Supported Attributes Types
+|=======
+
+
+== Mapping
+
+
+The mapping can be configured. In the mapping file different entries are expected, depending on the format of the incoming message.
+The configuration files can be found in
+....
+/opt/autopilot/connectit/emailconnector/conf/
+....
+
+=== JSON Mapping
+
+==== Mapping Attributes
+
+
+[options="header"]
+|=======
+|SDF Variable | SDFType | Type  | Format | Req. | toolAttribute | type
+| Name of the SDF Variable | SDF-Type (e.g. INCIDENT, CHANGE, EVENT ) | VALUE or LIST   | STRING, DATE, SUBSDF(COMMENT, ATTACHMENT) |Indicating whether a variable is mandator, optional or free: MAND, OPT, FREE | Name of the field in the tool | VALUE or LIST
+|=======
+
+Examples for Attribute Mapping
+....
+# Mapping
+sourceStatus,INCIDENT,VALUE,STRING,MAND,state,VALUE
+task,INCIDENT,LIST,STRING,OPT,task,LIST
+reporter,INCIDENT,VALUE,STRING,OPT,name,VALUE,rep,VALUE
+freeValue,INCIDENT,VALUE,STRING,FREE,freeV,VALUE
+
+#Message from/to tool
+{"task":["t1","t2"],"freeV":"hi ho","state":"up","rep":{"name":"John Doe"}}
+#SDF Message to/from connector
+{"opt":{"task":["t1","t2"],"reporter":"John Doe"},"mand":{"sourceStatus":"up"},"free":{"freeValue":"hi ho"}}
+....
+
+==== Mapping Defaults
+
+Mapping for default values in an sdf message.
+[options="header"]
+|=======
+|SDF Variable | SDFType | Type  | Format | Default | DefaultValue
+| Name of the SDF Variable | SDF-Type (e.g. INCIDENT, CHANGE, EVENT ) | VALUE or LIST   | STRING, DATE, SUBSDF(COMMENT, ATTACHMENT) |SDFDEFAULT | Default Value
+|=======
+
+Examples for SDF default Mapping
+....
+# Mapping
+nestedStates,INCIDENT,VALUE,STRING,SDFDEFAULT,true
+sdfVersion,INCIDENT,VALUE,STRING,SDFDEFAULT,1.0
+#SDF Message from connector
+{"opt":{"task":["t1","t2"],"reporter":"John Doe"},"mand":{"sourceStatus":"up"},"free":{"freeValue":"hi ho"}, "nestedStates":"true", ,"sdfVersion":"1.0"}
+....
+Mapping for default values in an tool message.
+[options="header"]
+|=======
+|tool default attribute name | SDFType | Type  | Format |  Default | DefaultValue
+| Name of the SDF Variable | SDF-Type (e.g. INCIDENT, CHANGE, EVENT ) | VALUE or LIST   | STRING, DATE, SUBSDF(COMMENT, ATTACHMENT) |TOOLDEFAULT | Default Value
+|=======
+Examples for tool defaults Mapping
+....
+# Mapping
+toolDefault,INCIDENT,VALUE,STRING,TOOLDEFAULT,someDefaultValue
+#Message to tool
+{"task":["t1","t2"],"freeV":"hi ho","state":"up","rep":{"name":"John Doe"}, "toolDefault":"someDefaultValue"}
+....
+
+==== Mapping SDF Enums
+
+Some values in an SDF only allow specific values (e.g. normalizedStatus).
+
+[options="header"]
+|=======
+|Name of the Enum | SDFType | SDFValue;ToolValue
+|Name of the Enum | Name of the SDF Type | List (separated by ',') of SDFValue-ToolValue pairs (separated by ';')
+|=======
+
+
+Examples for SDF Enum Mapping file:
+....
+#Enum declaration
+ENUM-NORMALIZEDSTATE,INCIDENT,ENUM,New;Open,Assigned;InProgress,Pending;InProgress,Resolved;Solved,Escalated;Reassigned,Closed;Close
+normalizedStatus,INCIDENT,VALUE,ENUM-NORMALIZEDSTATE,MAND,nstate,VALUE
+#Message from/to tool
+{"nstate":"Open"}
+#SDF Message to/from connector
+{mand:{"normalizedStatus":"New","openedAt":"2011-03-11T15:40:44Z"}}
+....
+
+In the configuration file the name of the ENUM must be added to the SDF Attribute types.
+....
+#==================
+# Defaults
+#==================
+SDFAttributeType: STRING, DATE, TIME, COMMENT, ATTACHMENT, SUBTASK, ENUM, ENUM-NORMALIZEDSTATE
+....
+
+
+==== Mapping Sub SDFs
+
+A SDF can have an contain an other (sub)SDF.
+
+Examples for SDF default Mapping
+....
+# Mapping
+#Start with SubSDF Dependencies
+comment,INCIDENT,LIST,COMMENT,OPT,work,LIST
+#Comment
+call_id,COMMENT,VALUE,STRING,SDFDEFAULT,
+toolDefault,COMMENT,VALUE,STRING,TOOLDEFAULT,cbla
+content,COMMENT,VALUE,STRING,OPT,worknote,VALUE,notes,VALUE
+id,COMMENT,VALUE,STRING,MAND,id,VALUE,notes,VALUE
+prodId,COMMENT,VALUE,STRING,SDFDEFAULT,110
+sdfType,COMMENT,VALUE,STRING,SDFDEFAULT,COMMENT
+#Message from/to tool
+{"work":[{"notes":{"id":"123","worknote":"testcomment"}}
+#SDF Message to/from connector
+{"comment":[{"opt":{"content":"testcomment"},"mand":{"id":"123"},"sdfType":"COMMENT","prodId":"110","call_id":""}]}
+....
+
+
+
+==== Mapping basic Incident Example
+Example Mapping file:
+....
+#Start Sub SDF Dependencies
+comment,INCIDENT,LIST,COMMENT,OPT,work,LIST
+#Enum declaration
+ENUM-NORMALIZEDSTATE,INCIDENT,ENUM,New;Open,Assigned;InProgress,Pending;InProgress,Resolved;Solved,Escalated;Reassigned,Closed;Close
+#Incident
+sourceStatus,INCIDENT,VALUE,STRING,MAND,state,VALUE
+normalizedStatus,INCIDENT,VALUE,ENUM-NORMALIZEDSTATE,MAND,nstate,VALUE
+send_Topic,INCIDENT,VALUE,STRING,DEFINITION,sTopic,VALUE
+summary,INCIDENT,VALUE,STRING,MAND,sum,VALUE
+sourceId,INCIDENT,VALUE,STRING,MAND,sid,VALUE
+urgency,INCIDENT,VALUE,STRING,MAND,urg,VALUE
+sourceTicketId,INCIDENT,VALUE,STRING,MAND,stid,VALUE
+impact,INCIDENT,VALUE,STRING,MAND,imp,VALUE
+description,INCIDENT,VALUE,STRING,MAND,desc,VALUE
+priority,INCIDENT,VALUE,STRING,MAND,pri,VALUE
+openedAt,INCIDENT,VALUE,DATE,MAND,openDate,VALUE
+task,INCIDENT,LIST,STRING,OPT,task,LIST
+reporter,INCIDENT,VALUE,STRING,OPT,name,VALUE,rep,VALUE
+assignedGroup,INCIDENT,VALUE,STRING,OPT,aGroup,VALUE
+affectedCI,INCIDENT,LIST,STRING,OPT,aCI,VALUE
+freeValue,INCIDENT,VALUE,STRING,FREE,freeV,VALUE
+toolDefault,INCIDENT,VALUE,STRING,TOOLDEFAULT,blabla
+prod_id,INCIDENT,VALUE,STRING,SDFDEFAULT,1
+sdfType,INCIDENT,VALUE,STRING,SDFDEFAULT,INCIDENT
+cb_Topic,INCIDENT,VALUE,STRING,SDFDEFAULT,
+delta,INCIDENT,VALUE,STRING,SDFDEFAULT,true
+nestedStates,INCIDENT,VALUE,STRING,SDFDEFAULT,true
+sdfVersion,INCIDENT,VALUE,STRING,SDFDEFAULT,1.0
+#Comment
+call_id,COMMENT,VALUE,STRING,SDFDEFAULT,
+toolDefault,COMMENT,VALUE,STRING,TOOLDEFAULT,cbla
+content,COMMENT,VALUE,STRING,OPT,worknote,VALUE,notes,VALUE
+id,COMMENT,VALUE,STRING,MAND,id,VALUE,notes,VALUE
+prodId,COMMENT,VALUE,STRING,SDFDEFAULT,110
+sdfType,COMMENT,VALUE,STRING,SDFDEFAULT,COMMENT
+....
+
+Example Message from/to Tool:
+....
+{"task":["t1","t2"],"work":[{"notes":{"id":"123","worknote":"testcomment"},"toolDefault":"cbla"}],"freeV":"hi ho","toolDefault":"blabla","state":"up","rep":{"name":"John Doe"},"sTopic":"funfu"}
+....
+Example SDF Message from/to Connector:
+....
+{"nestedStates":"true","opt":{"task":["t1","t2"],"comment":[{"opt":{"content":"testcomment"},"mand":{"id":"123"},"sdfType":"COMMENT","prodId":"110","call_id":""}],"reporter":"John Doe"},"send_Topic":"funfu","delta":"true","cb_Topic":"","mand":{"sourceStatus":"up"},"sdfType":"INCIDENT","free":{"freeValue":"hi ho"},"sdfVersion":"1.0","prod_id":"1"}
+....
+=== PLAINTEXT Mapping
+
+
+==== Mapping Attributes
+
+
+[options="header"]
+|=======
+|SDF Variable | SDFType | Type  | Format | Req. | toolAttribute | orderNumber | Start
+| Name of the SDF Variable | SDF-Type (e.g. INCIDENT, CHANGE, EVENT ) | VALUE or LIST   | STRING, DATE, SUBSDF(COMMENT, ATTACHMENT) |Indicating whether a variable is mandator, optional or free: MAND, OPT, FREE | Name of the field in the tool | Indicating the numbering of the attributes order in tool message. | Indicating if this attribute is the start of a (Sub)SDF.
+|=======
+....
+#mapping
+sourceStatus,INCIDENT,VALUE,STRING,MAND,state,1,Start
+send_Topic,INCIDENT,VALUE,STRING,DEFINITION,sTopic,3
+task,INCIDENT,LIST,STRING,OPT,task,19
+freeValue,INCIDENT,VALUE,STRING,FREE,freeV,21
+
+# Example Message from/to Tool:
+# state: up
+# sTopic: funfun
+# task: t1
+# task: t2
+# rep: John Doe
+# freeV: hi ho
+
+# Example SDF Message from/to Connector
+#{"opt":{"task":["t1","t2"],"reporter":"John Doe","send_Topic":"funfun"},"mand":{"sourceStatus":"up"},"prodId":"111","free":{"freeValue":"hi ho"}}
+....
+
+==== Mapping Defaults
+
+Mapping for default values in an sdf message.
+[options="header"]
+|=======
+|SDF Variable | SDFType | Type  | Format | Default | DefaultValue
+| Name of the SDF Variable | SDF-Type (e.g. INCIDENT, CHANGE, EVENT ) | VALUE or LIST   | STRING, DATE, SUBSDF(COMMENT, ATTACHMENT) |SDFDEFAULT | Default Value
+|=======
+
+Examples for SDF default Mapping
+....
+#Mapping
+sdfType,INCIDENT,VALUE,STRING,SDFDEFAULT,INCIDENT
+#SDF Message from connector
+{"opt":{},"mand":{},"sdfType":"INCIDENT","free":{}}
+....
+
+Mapping for default values in an tool message.
+[options="header"]
+|=======
+|tool default attribute name | SDFType | Type  | Format |  Default | DefaultValue
+| Name of the SDF Variable | SDF-Type (e.g. INCIDENT, CHANGE, EVENT ) | VALUE or LIST   | STRING, DATE, SUBSDF(COMMENT, ATTACHMENT) |TOOLDEFAULT | Default Value
+|=======
+Examples for tool defaults Mapping
+....
+# Mapping
+toolDefault,INCIDENT,VALUE,STRING,TOOLDEFAULT,someDefaultValue
+#Message to tool
+# toolDefault: someDefaultValue
+....
+
+==== Mapping Sub SDFs
+
+A SDF can have an contain an other (sub)SDF.
+
+Examples for SDF default Mapping.
+
+....
+#Mapping
+comment,INCIDENT,LIST,COMMENT,OPT
+toolDefault,COMMENT,VALUE,STRING,TOOLDEFAULT,cbla,35
+content,COMMENT,VALUE,STRING,OPT,worknote,34
+id,COMMENT,VALUE,STRING,MAND,id,33,Start
+prodId,COMMENT,VALUE,STRING,SDFDEFAULT,110
+#Message from/to tool
+# id: 123
+# worknote: stuff
+# toolDefault: cbla
+#SDF Message to/from connector
+# {"opt":{"comment":[{"opt":{"content":"stuff"},"mand":{"id":"123"},"sdfType":"COMMENT","prodId":"110"}]},"mand":{"sourceStatus":"up"},"free":{}}
+
+....
+
+== Usage
+
+=== Start
+Start the program with
+....
+/etc/init.d/connect-email-connector.sh start
+....
+
+=== Stop
+Stop the program with
+....
+/etc/init.d/connect-email-connector.sh stop
+....
+
+=== Status
+Get the Status the program with
+....
+/etc/init.d/connect-email-connector.sh status
+....
+
+
+== Limitations
+- Multiple SubSDFs in one message are not supported.
+- JSON must be written as 1 line without line breaks.
+
+== Packaging
+
+Check out the sources and run `mvn clean package`.
+
+
+== Contribution
+
+Contributions are welcome via pull request.
+
+== Support
+
+Please ask your question in the https://hiro.community/sub/email-connector community.
+
+== License
+
+This tool is licensed under the MIT license: https://opensource.org/licenses/MIT
