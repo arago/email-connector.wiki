@@ -27,7 +27,7 @@ https://docs.hiro.arago.co/hiro/5.4.3/install-config/connect/node-connectit.html
 
 ==== Email Account
 
-For the Email Account to work an email account for an Exchange Service is required.
+For the Email Connector to work an email account for an Exchange Service is required.
 You will need the username and the password for the configurations.
 
 ==== Email Folders
@@ -58,7 +58,7 @@ keytool -import -file /tmp/connectCertificate.crt -keystore $JAVA_HOME/lib/secur
 
 == Installation
 
-You can install the Email Connector from a RPM or from git.
+You can install the Email Connector from a RPM, from the source code or from the jar.
 
 === Installation from RPM
 
@@ -70,12 +70,12 @@ This part will be updated soon.
 
 Download the rpm from Releases and save the rpm on your connector Node.
 
-Install the Email-Connector run
+To install the Email-Connector run
 ....
 yum install /path/to/rpm/ews*.rpm
 ....
 
-=== Installation from Git
+=== Installation from Source Code
 
 - Checkout the SourceCode or download the jar file
 - run 'maven package' to create the jar file
