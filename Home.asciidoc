@@ -52,9 +52,17 @@ https://outlook.office365.com/EWS/Exchange.asmx
 - Upload SSL certificate to connector node.
 - Check where the cacerts file for java is located on the connector
 - Import the certificate to the keystore (Default password = "changeit")
+
+==== On Centos 
 ....
 keytool -import -file /tmp/connectCertificate.crt -keystore $JAVA_HOME/lib/security/cacerts -alias connectCertificate
 ....
+
+==== On Redhat
+....
+keytool -import -file /tmp/connectCertificate.crt -keystore $JAVA_HOME/jre/lib/security/cacerts -alias connectCertificate
+....
+
 
 == Installation
 
