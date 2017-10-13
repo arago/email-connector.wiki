@@ -52,6 +52,7 @@ https://outlook.office365.com/EWS/Exchange.asmx
 - Upload SSL certificate to connector node.
 - Check where the cacerts file for java is located on the connector
 - Import the certificate to the keystore (Default password = "changeit")
+- $JAVA_HOME is in most cases /usr/java/latest/
 
 ==== On Centos 
 ....
